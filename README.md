@@ -33,7 +33,7 @@ Guard exists for that second command.
 One file. No install, no account, no dependencies, no network calls. You need Python 3.8+.
 
 ```bash
-curl -O https://raw.githubusercontent.com/itrashel1/unfooled/master/guard.py
+curl -O https://raw.githubusercontent.com/itrashel1/Unfooled/master/guard.py
 ```
 
 ```bash
