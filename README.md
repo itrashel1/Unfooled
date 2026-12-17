@@ -7,7 +7,7 @@ Unfooled is built in three layers:
 | | Layer | What it does | Status |
 |---|---|---|---|
 | 🛡 | **Guard** | Finds secrets and personal data before you publish them | **Ready (v0.1)** |
-| 🎮 | **Play** | A game where every level is a real trick used to fool you | Building next |
+| 🎮 | **Play** | A game where every level is a real trick used to fool you | **[Play levels 1-3](https://itrashel1.github.io/Unfooled/play/)** |
 | 🔍 | **Check** | Free tools: is this store a scam? Is this safe to paste into an AI? | Planned |
 
 ## You deleted the file. It's still there.

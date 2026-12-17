@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unfooled: Dark Arcade</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#07070b;color:#eee;font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:16px;
+ background-image:radial-gradient(circle at 50% 0%,#1d1038 0,#07070b 65%)}
+#app{width:100%;max-width:460px}
+.hud{display:flex;justify-content:space-between;font-size:12px;letter-spacing:2px;color:#8b86a3;margin-bottom:10px;min-height:18px}
+.hud .hot{color:#ff4d6d}
+.card{background:#fff;color:#16141d;border-radius:20px;padding:26px 22px;font-family:system-ui,sans-serif;box-shadow:0 0 60px #7b3fff40;animation:in .35s ease}
+.dark{background:#0f0d17;color:#eee;border:1px solid #2b2540}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+h1{font-size:44px;line-height:1;letter-spacing:-1px;text-align:center}
+h1 span{display:block;color:#b6ff3b;text-shadow:0 0 24px #b6ff3b90}
+h2{font-size:22px;line-height:1.25;margin-bottom:10px}
+p{margin:10px 0}
+.muted{color:#86818f;font-size:14px}
+.center{text-align:center}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin-top:10px;font-weight:600;background:#6b35f5;color:#fff;transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn.neon{background:#b6ff3b;color:#07070b}
+.btn.ghost{background:#f0eef5;color:#4b4655}
+.dark .btn.ghost{background:#1d1929;color:#d8d3e8}
+.tiny{display:block;margin:14px auto 0;background:none;border:0;color:#b9b5c0;font-size:11px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eceaf0;gap:10px}
+.row b{white-space:nowrap}
+.row button{background:none;border:0;color:#aaa3b5;font-size:12px;text-decoration:underline}
+.total{font-size:19px;font-weight:700;border:0}
+.timer{background:#fff0f2;color:#d11a3a;border-radius:10px;padding:8px;text-align:center;font-size:13px;font-weight:600}
+.avatar{font-size:64px;text-align:center;animation:ring 1s infinite}
+@keyframes ring{50%{transform:scale(1.08)}}
+.bubble{background:#1d1929;border-radius:16px 16px 16px 4px;padding:13px 15px;margin:16px 0}
+.fact{background:#f4f0ff;border-left:4px solid #6b35f5;border-radius:8px;padding:12px;margin-top:14px;font-size:14px}
+.big{font-size:54px;text-align:center}
+.toast{color:#d11a3a;font-size:13px;min-height:20px;text-align:center;margin-top:8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<div id="app"><div class="hud"><span id="lvl"></span><span id="clock"></span></div><div id="screen"></div></div>
+<script>
+const $=s=>document.querySelector(s), el=$('#screen');
+let score=0, tick=null, left=0, step=0, extras, level=0;
+function show(html,dark){el.innerHTML='<div class="card'+(dark?' dark':'')+'">'+html+'</div>'}
+function on(map){for(const k in map)el.querySelectorAll('[data-a="'+k+'"]').forEach(b=>b.onclick=map[k])}
+function stop(){clearInterval(tick);tick=null;$('#clock').textContent=''}
+function timer(sec,out){stop();left=sec;const draw=()=>{$('#clock').textContent='⏱ '+left+'s';$('#clock').className=left<=10?'hot':''};
+ draw();tick=setInterval(()=>{left--;draw();if(left<=0){stop();out()}},1000)}
+function toast(t){const n=$('.toast');if(n)n.textContent=t}
+const levels=[
+ {name:'THE CANCEL',goal:'You signed up for a free trial. It renews at $49 tonight.<br><b>Cancel it. You have 60 seconds.</b>',time:60,run:cancel,
+  trick:'Roach motel + confirmshaming',fact:'Easy to get in, built to be hard to get out. In real life: the real exit is usually the smallest, greyest text. If you can\'t find it, search "how to cancel [name]" or block the charge with your bank.'},
+ {name:'THE CHECKOUT',goal:'A concert ticket costs $9.<br><b>Buy it for exactly $9. You have 45 seconds.</b>',time:45,run:checkout,
+  trick:'Sneak into basket + fake urgency',fact:'They add things for you and start a clock so you won\'t read. In real life: read the total before the button. A countdown that restarts when you refresh the page was never real.'},
+ {name:'THE CALL',goal:'It\'s 2:14 AM. Your phone rings.<br><b>You have 20 seconds to decide. Don\'t get fooled.</b>',time:20,run:call,
+  trick:'AI voice cloning',fact:'A short clip from social media can be enough to copy a voice. In real life: hang up and call them on the number you already have. Tonight, agree on a secret word with your family.'}
+];
+function home(){stop();score=0;$('#lvl').textContent='';show(`<p class="center muted">UNFOOLED PRESENTS</p><h1>DARK<span>ARCADE</span></h1>
+ <p class="center">Every level is a real trick used on real people.<br>Can you stay unfooled?</p>
+ <button class="btn neon" data-a="go">▶ PLAY</button>`,1);on({go:()=>intro(0)})}
+function intro(i){stop();level=i;const l=levels[i];$('#lvl').textContent='LEVEL '+(i+1)+'/3';
+ show(`<p class="muted">LEVEL ${i+1}</p><h2>${l.name}</h2><p>${l.goal}</p><button class="btn neon" data-a="go">START</button>`,1);
+ on({go:()=>{step=0;extras={ins:6.99,vip:14.5,tree:2.49};timer(l.time,()=>end(false,"Time's up. That's what they were counting on."));l.run()}})}
+function end(win,msg){stop();if(win)score++;const l=levels[level],last=level==levels.length-1;
+ show(`<div class="big">${win?'🛡️':'🎣'}</div><h2 class="center">${win?'Unfooled.':'Fooled.'}</h2><p class="center">${msg}</p>
+ <div class="fact"><b>The trick: ${l.trick}</b><br>${l.fact}</div>
+ <button class="btn" data-a="next">${last?'See my score':'Next level'}</button><button class="btn ghost" data-a="retry">Retry this level</button>`);
+ on({next:()=>last?finish():intro(level+1),retry:()=>{if(win)score--;intro(level)}})}
+function cancel(){const s=[
+ ()=>{show(`<h2>Your account</h2><p>Premium Plus · renews tonight · $49</p><button class="btn" data-a="stay">Upgrade to yearly</button><button class="btn" data-a="stay">Manage benefits</button><button class="tiny" data-a="ok">membership options</button><div class="toast"></div>`)},
+ ()=>{show(`<h2>Wait! We'd hate to lose you 🥺</h2><p>Here's 10% off for your next 11 months.</p><button class="btn" data-a="bad">Claim my discount</button><button class="tiny" data-a="ok">continue</button>`)},
+ ()=>{show(`<h2>Are you sure?</h2><p>Do you not want to cancel your decision to stop keeping your membership?</p><button class="btn" data-a="bad">Yes, I do not</button><button class="btn ghost" data-a="ok">No, end my membership</button>`)},
+ ()=>{show(`<h2>One last thing</h2><p>247 of your memories will feel abandoned.</p><button class="btn" data-a="bad">I love my memories</button><button class="tiny" data-a="ok">I am a cold person. Cancel.</button>`)}];
+ s[step]();on({stay:()=>toast('That is not cancelling. Nice try by them.'),
+  bad:()=>end(false,'You just renewed for another year.'),
+  ok:()=>{if(++step==s.length)end(true,'Cancelled with '+left+' seconds left.');else cancel()}})}
+function checkout(){const names={ins:'Ticket protection',vip:'VIP queue',tree:'Plant a tree'};
+ let total=9,rows='';for(const k in extras){total+=extras[k];rows+=`<div class="row"><span>${names[k]}<br><button data-a="${k}">remove</button></span><b>$${extras[k].toFixed(2)}</b></div>`}
+ show(`<div class="timer">🔥 37 people are looking at your seat</div><div class="row"><span>Concert ticket</span><b>$9.00</b></div>${rows}
+ <div class="row total"><span>Total</span><b>$${total.toFixed(2)}</b></div><button class="btn" data-a="pay">PAY NOW, BEFORE IT'S GONE</button>`);
+ const m={pay:()=>{const t=Object.values(extras).reduce((a,b)=>a+b,9);t>9?end(false,'You paid $'+t.toFixed(2)+' for a $9 ticket.'):end(true,'$9. Exactly what it costs.')}};
+ for(const k in extras)m[k]=()=>{delete extras[k];checkout()};on(m)}
+function call(){show(`<div class="avatar">📱</div><h2 class="center">Mom</h2>
+ <div class="bubble">"Baby it's me... I had an accident. I'm okay but they won't let me leave until I pay. Please send $800 now. Don't call dad, he'll panic. Please, hurry."</div>
+ <p class="muted center">It is her voice. Exactly her voice.</p>
+ <button class="btn ghost" data-a="pay">Send the $800. It's mom.</button>
+ <button class="btn ghost" data-a="ask">"Mom, what's my birthday?"</button>
+ <button class="btn ghost" data-a="back">Hang up and call her number</button>`,1);
+ on({pay:()=>end(false,'It was not her. Your mom was asleep the whole time.'),
+  ask:()=>end(false,'It answered correctly. Your birthday is on your Facebook.'),
+  back:()=>end(true,'She picks up, half asleep. "Honey? It\'s 2 AM. What\'s wrong?"')})}
+function finish(){stop();$('#lvl').textContent='';
+ const rank=['Easy Target','Getting Suspicious','Hard to Fool','Unfooled'][score];
+ const text=`I scored ${score}/3 in Dark Arcade: "${rank}". Can you stay unfooled? https://github.com/itrashel1/Unfooled`;
+ show(`<p class="center muted">YOUR RESULT</p><h1>${score}/3<span>${rank.toUpperCase()}</span></h1><p class="center">7 more levels are being built.</p>
+ <button class="btn neon" data-a="share">Copy my score</button><button class="btn ghost" data-a="again">Play again</button><div class="toast"></div>`,1);
+ on({again:home,share:()=>navigator.clipboard?.writeText(text).then(()=>toast('Copied.'),()=>toast(text))})}
+home();
+</script>
+</html>
