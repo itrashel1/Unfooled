@@ -33,6 +33,7 @@ SECRETS = [
 ]
 EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
 SAFE_DOMAINS = {"example.com", "example.org", "example.net", "users.noreply.github.com"}
+SAFE_TLDS = (".example", ".test", ".invalid", ".localhost")  # reserved for documentation (RFC 2606)
 CARD = re.compile(r"(?<![\d.])(?:\d[ -]?){12,18}\d(?![\d.])")
 PII_FIELDS = {
     "name": r"first_?name|last_?name|full_?name|customer_?name",
@@ -68,7 +69,8 @@ def scan_text(text, path):
             for m in rx.finditer(line):
                 found.append((path, no, label, mask(m.group())))
         for m in EMAIL.finditer(line):
-            if m.group(1).lower() not in SAFE_DOMAINS:
+            dom = m.group(1).lower()
+            if dom not in SAFE_DOMAINS and not dom.endswith(SAFE_TLDS):
                 found.append((path, no, "Email address", mask(m.group())))
         for m in CARD.finditer(line):
             d = re.sub(r"[ -]", "", m.group())

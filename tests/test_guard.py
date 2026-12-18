@@ -32,6 +32,9 @@ class TestDetection(unittest.TestCase):
     def test_safe_email(self):
         self.assertEqual(labels("jane@example.com"), [])
 
+    def test_reserved_domain_is_safe(self):
+        self.assertEqual(labels("a@shop.example and b@site.test"), [])
+
     def test_card(self):
         self.assertIn("Possible card number", labels("4242 4242 " + "4242 4242"))
 
