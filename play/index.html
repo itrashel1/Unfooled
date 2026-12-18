@@ -167,7 +167,7 @@ function finish(){stop();$('#lvl').textContent='';
  const n=levels.length,rank=score==n?'Unfooled':score>=8?'Hard to Fool':score>=5?'Getting Suspicious':'Easy Target';
  const text=`I scored ${score}/${n} in Dark Arcade: "${rank}". Can you stay unfooled? https://github.com/itrashel1/Unfooled`;
  show(`<p class="center muted">YOUR RESULT</p><h1>${score}/${n}<span>${rank.toUpperCase()}</span></h1>
- <button class="btn neon" data-a="share">Copy my score</button><button class="btn ghost" data-a="again">Play again</button><div class="toast"></div><button class="door" data-a="door">🚪 there's a door here</button>`,1);
+ <button class="btn neon" data-a="share">Copy my score</button><button class="btn ghost" data-a="again">Play again</button><a class="btn ghost" style="text-align:center;text-decoration:none" href="../check/">🔍 Check a real store link</a><div class="toast"></div><button class="door" data-a="door">🚪 there's a door here</button>`,1);
  on({door:room,again:home,share:()=>navigator.clipboard?.writeText(text).then(()=>toast('Copied.'),()=>toast(text))})}
 home();
 </script>

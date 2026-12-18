@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unfooled: Is this store a scam?</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#07070b;color:#eee;font:16px/1.55 system-ui,sans-serif;min-height:100vh;padding:24px 16px 48px;
+ background-image:radial-gradient(circle at 50% 0%,#1d1038 0,#07070b 60%)}
+main{max-width:560px;margin:0 auto}
+.brand{font:12px ui-monospace,Menlo,monospace;letter-spacing:2px;color:#8b86a3;margin-bottom:22px}
+.brand a{color:#b6ff3b;text-decoration:none}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.5px}
+.lead{color:#b4b0c6;margin:10px 0 20px}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;background:#13111d;border:1px solid #2e2745;border-radius:12px;padding:14px;color:#fff;font:inherit}
+input:focus{outline:2px solid #b6ff3b;border-color:transparent}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;background:#b6ff3b;color:#07070b;font-weight:700;padding:0 20px}
+button:disabled{opacity:.5}
+.tries{margin:12px 0 0;font-size:13px;color:#8b86a3}
+.tries button{background:none;color:#b9b0ff;padding:0;font-weight:400;text-decoration:underline;font-size:13px;margin-right:12px}
+.card{background:#0f0d17;border:1px solid #2b2540;border-radius:18px;padding:22px;margin-top:22px;animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.score{display:flex;align-items:center;gap:18px}
+.num{font-size:56px;font-weight:800;line-height:1;min-width:92px}
+.num small{font-size:18px;color:#8b86a3;font-weight:400}
+.verdict{font-size:20px;font-weight:700}
+.dom{font:13px ui-monospace,Menlo,monospace;color:#8b86a3;word-break:break-all}
+.bar{height:8px;border-radius:99px;background:#1d1929;margin:16px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .6s}
+h2{font-size:14px;letter-spacing:1.5px;color:#8b86a3;font-weight:600;margin:22px 0 8px;text-transform:uppercase}
+.sig{display:flex;gap:12px;padding:10px 0;border-top:1px solid #1d1929}
+.pts{font:700 13px ui-monospace,Menlo,monospace;min-width:38px;padding-top:2px}
+.sig b{display:block}.sig span{color:#a8a3bc;font-size:14px}
+.up{color:#ff5d73}.down{color:#52e39a}.zero{color:#8b86a3}
+.note{background:#1a1626;border-radius:12px;padding:12px 14px;font-size:14px;color:#c9c5da;margin-top:16px}
+ul.todo{padding-left:20px;color:#c9c5da;font-size:15px}ul.todo li{margin:6px 0}
+.foot{margin-top:26px;font-size:13px;color:#6f6a85}
+.foot a{color:#9a8cff}
+.low{color:#52e39a}.mid{color:#ffd24d}.high{color:#ff5d73}
+@media (max-width:420px){.score{flex-direction:column;align-items:flex-start;gap:6px}}
+</style>
+<main>
+<div class="brand"><a href="../">UNFOOLED</a> / CHECK</div>
+<h1>Is this store a scam?</h1>
+<p class="lead">Paste a link. Get the warning signs, with the reasons. Free, no sign-up, nothing is stored.</p>
+<form id="f"><input id="u" placeholder="https://some-store.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Store link"><button id="go">Check</button></form>
+<p class="tries">Try: <button type="button" data-t="https://www.amazon.com">amazon.com</button><button type="button" data-t="https://amaz0n-outlet-sale-70off.top/deals">a fake-looking one</button><button type="button" data-t="https://paypal.com.secure-login.xyz">paypal.com.secure-login.xyz</button></p>
+<div id="out"></div>
+<p class="foot">This reads the web address and the domain's registration date, nothing else. To find the registration date, the domain name (not the full link) is sent to the public registry service rdap.org. It does not look inside the page, so <b>a low score is not a guarantee</b>. <a href="https://github.com/itrashel1/Unfooled">Open source</a>.</p>
+</main>
+<script>
+const BRANDS=['amazon','paypal','apple','google','microsoft','netflix','facebook','instagram','whatsapp','ebay','walmart','nike','adidas','samsung','dhl','fedex','royalmail','daraz','bkash','nagad','binance','coinbase','alibaba','aliexpress','shopify','temu','shein','ikea','lego','rayban','gucci','chanel','spotify','tiktok','youtube','telegram','steam','booking','airbnb','stripe','revolut','wise','chase','barclays','hsbc'];
+const RISKY_TLD=new Set(['top','xyz','shop','click','site','online','store','icu','buzz','cfd','sbs','rest','cyou','monster','vip','live','fun','life','work','cam','bond','autos','quest','today','website','space']);
+const SALE=['sale','outlet','discount','clearance','official','deals','cheap','offer','bargain','warehouse','liquidation','70off','80off','90off','closeout','factory','wholesale-','megasale'];
+const SHORT=new Set(['bit.ly','tinyurl.com','t.co','goo.gl','ow.ly','is.gd','cutt.ly','rebrand.ly','shorturl.at','tiny.cc']);
+const SLD=new Set('co.uk org.uk ac.uk com.au net.au co.nz co.in com.bd net.bd org.bd com.pk com.br co.za com.sg com.my co.jp com.tr com.mx com.ng co.ke com.ph com.vn com.hk com.cn co.id'.split(' '));
+const LEET={'0':'o','1':'l','3':'e','5':'s','4':'a','7':'t','$':'s'};
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[a.length][b.length]}
+function norm(s){return s.replace(/rn/g,'m').replace(/vv/g,'w').replace(/[013457$]/g,c=>LEET[c])}
+function parse(raw){raw=raw.trim();if(!raw)return null;const hadScheme=/^[a-z][a-z0-9+.-]*:\/\//i.test(raw);
+ let u;try{u=new URL(hadScheme?raw:'https://'+raw)}catch(e){return null}
+ if(!/^https?:$/.test(u.protocol))return null;
+ const host=u.hostname.toLowerCase().replace(/\.$/,'');if(!host.includes('.')&&!host.includes(':'))return null;
+ const parts=host.split('.');const two=parts.slice(-2).join('.');
+ const n=SLD.has(two)?3:2;const reg=parts.slice(-n).join('.');const tld=SLD.has(two)?two:parts[parts.length-1];
+ const label=parts.length>=n?parts[parts.length-n]:parts[0];
+ return{raw,host,reg,tld,label,sub:parts.slice(0,-n),http:hadScheme&&u.protocol==='http:',user:!!(u.username||u.password),isIp:/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.includes(':')}}
+function analyse(p){const s=[];const add=(pts,title,detail)=>s.push({pts,title,detail});
+ if(p.isIp)add(40,'Address is a bare number','Real stores use a name. A raw IP address is a common sign of a throwaway page.');
+ if(p.user)add(40,'The link hides its real destination','Anything before an "@" in a link is ignored by the browser. It is used to make a link look like a trusted site.');
+ if(SHORT.has(p.reg))add(25,'Link shortener','You cannot see where it goes. Ask for the real link.');
+ if(p.http)add(15,'Not encrypted (http)','A store that takes payments in 2026 without https is a red flag.');
+ if(p.host.includes('xn--'))add(30,'Look-alike characters','This address uses "punycode", often to imitate a real brand with letters from another alphabet.');
+ if(!p.isIp){
+  const lab=p.label,nl=norm(lab);let hit=null;
+  for(const b of BRANDS){
+   const exact=lab===b,legitTld=!RISKY_TLD.has(p.tld.split('.').pop());
+   if(exact&&legitTld){hit=null;break}
+   if(exact&&!legitTld){hit={t:'Brand name on an unusual ending',d:`"${b}" with .${p.tld} is not what the real company uses.`,p:30};break}
+   if(p.sub.join('.').split('.').includes(b)||p.sub.join('-').includes(b)){hit={t:'Brand name used as a decoy',d:`"${b}" appears in front of the real domain (${p.reg}). Only the part just before the last dot matters.`,p:40};break}
+   if(lab!==b&&nl===b){hit={t:'Looks like a famous brand, but spelled differently',d:`"${lab}" is made to be read as "${b}" at a glance.`,p:40};break}
+   if(lab!==b&&(lab.split('-').includes(b)||(b.length>=5&&lab.includes(b))||(b.length>=5&&nl.includes(b)&&nl!==lab))){hit={t:'Contains a famous brand name',d:`"${b}" is part of the name, but the site is not ${b}. Real brands don't add words like deals, secure or outlet.`,p:40};break}
+   if(b.length>=5&&(lev(nl,b)<=1||lev(lab,b)<=1)){hit={t:'Looks like a famous brand, but spelled differently',d:`"${lab}" is one character away from "${b}".`,p:40};break}
+  }
+  if(hit)add(hit.p,hit.t,hit.d);
+  const w=SALE.filter(x=>lab.includes(x));
+  if(w.length)add(15,'Sale words in the name',`Contains "${w[0].replace('-','')}". Stores that win on price tend to name themselves after products, not discounts.`);
+  const puny=lab.startsWith('xn--');const hy=puny?0:(lab.match(/-/g)||[]).length;if(hy>=2)add(10,'Lots of hyphens',`${hy} hyphens in the name. Throwaway scam sites are often built from stuffed keywords.`);
+  if(!puny&&/\d/.test(lab)&&/[a-z]/.test(lab)&&!hit)add(6,'Numbers mixed into the name','Not proof of anything, but common in disposable domains.');
+  if(lab.length>24)add(8,'Very long name',`${lab.length} characters. Real shops usually pick something short.`);
+  const t=p.tld.split('.').pop();if(RISKY_TLD.has(t))add(12,'Ending popular with scam sites',`.${t} is cheap to buy and heavily used by short-lived shops. Plenty of honest sites use it, so this only adds a little.`);
+ }
+ return s}
+function ageSignal(days,date){
+ if(days<30)return{pts:40,title:'Domain is brand new',detail:`Registered ${days} day${days==1?'':'s'} ago (${date}). Most scam stores are less than 3 months old.`};
+ if(days<90)return{pts:30,title:'Domain is very young',detail:`Registered ${days} days ago (${date}). Most scam stores are less than 3 months old.`};
+ if(days<180)return{pts:20,title:'Domain is young',detail:`Registered ${Math.round(days/30)} months ago (${date}).`};
+ if(days<365)return{pts:10,title:'Domain is under a year old',detail:`Registered ${Math.round(days/30)} months ago (${date}).`};
+ if(days>365*3)return{pts:-10,title:'Domain has been around for years',detail:`Registered in ${date.slice(0,4)}. Old does not mean honest, but scams rarely last this long.`};
+ return{pts:0,title:'Domain is over a year old',detail:`Registered ${date}.`}}
+async function lookup(reg){
+ const e=encodeURIComponent(reg),t=reg.split('.').pop();
+ const urls=['https://rdap.org/domain/'+e];if(t==='com'||t==='net')urls.push('https://rdap.verisign.com/'+t+'/v1/domain/'+e);
+ for(const u of urls){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
+  try{const r=await fetch(u,{signal:ctl.signal,headers:{accept:'application/rdap+json'}});
+   if(!r.ok)continue;const j=await r.json();const ev=(j.events||[]).find(x=>x.eventAction==='registration');if(!ev)continue;
+   const d=new Date(ev.eventDate);if(isNaN(d))continue;return{days:Math.floor((Date.now()-d)/864e5),date:ev.eventDate.slice(0,10)}}
+  catch(err){}finally{clearTimeout(to)}}
+ return null}
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{})k=='class'?e.className=attrs[k]:e.setAttribute(k,attrs[k]);
+ kids.flat().forEach(c=>e.append(c));return e}
+function verdict(n){return n>=70?['Very likely a scam','high','#ff5d73']:n>=45?['Suspicious','high','#ff8a4d']:n>=20?['Some warning signs','mid','#ffd24d']:['Few warning signs','low','#52e39a']}
+function render(p,sigs,aged){
+ const total=Math.max(0,Math.min(100,sigs.reduce((a,x)=>a+x.pts,0)));const [v,cls,col]=(!aged&&total<45)?['Could not fully check','mid','#ffd24d']:verdict(total);
+ const out=document.getElementById('out');out.replaceChildren();
+ const card=h('div',{class:'card'});
+ card.append(h('div',{class:'score'},h('div',{class:'num '+cls},String(total),h('small',{},'/100')),h('div',{},h('div',{class:'verdict '+cls},v),h('div',{class:'dom'},p.host))));
+ const bar=h('div',{class:'bar'});const fill=h('i',{});fill.style.background=col;fill.style.width='0';bar.append(fill);card.append(bar);setTimeout(()=>fill.style.width=total+'%',30);
+ card.append(h('h2',{},'Why'));
+ if(!sigs.length)card.append(h('p',{class:'dom'},'No warning signs in the address or registration date.'));
+ sigs.sort((a,b)=>b.pts-a.pts).forEach(x=>card.append(h('div',{class:'sig'},h('div',{class:'pts '+(x.pts>0?'up':x.pts<0?'down':'zero')},(x.pts>0?'+':'')+x.pts),h('div',{},h('b',{},x.title),h('span',{},x.detail)))));
+ if(!aged)card.append(h('div',{class:'note'},'Could not look up when this domain was registered (some endings are not covered, or the service was unreachable). That is the strongest signal, so treat this score as incomplete.'));
+ card.append(h('div',{class:'note'},total<20?'A low score only means the address looks normal. Scam shops with clean-looking names exist, so still do the checks below.':'Scores are warning signs, not a verdict. Before you pay anything, do the checks below.'));
+ card.append(h('h2',{},'Do these before you pay'));
+ card.append(h('ul',{class:'todo'},
+  h('li',{},'Search for the name plus "scam" or "reviews". Ignore reviews on the site itself.'),
+  h('li',{},'Right-click a product photo and search the image. Stolen photos show up on other sites.'),
+  h('li',{},'Look for a real address, phone number and return policy. Test that the phone number works.'),
+  h('li',{},'Pay by card or PayPal, never bank transfer, crypto or gift cards. Cards can be disputed.'),
+  h('li',{},'If the price is far below everyone else, ask why. Nobody sells a $300 item for $39.')));
+ out.append(card)}
+async function run(raw){
+ const out=document.getElementById('out'),btn=document.getElementById('go');const p=parse(raw);
+ if(!p){out.replaceChildren(h('div',{class:'card'},h('b',{},'That does not look like a web address.'),h('p',{class:'dom'},'Try something like https://some-store.com')));return}
+ btn.disabled=true;btn.textContent='Checking…';
+ const sigs=analyse(p);let aged=false;
+ if(!p.isIp&&!SHORT.has(p.reg)){const a=await lookup(p.reg);if(a){aged=true;sigs.push(ageSignal(a.days,a.date))}else sigs.push({pts:10,title:'Registration date unknown',detail:'Could not find out how old this domain is.'})}
+ else aged=true;
+ render(p,sigs,aged);btn.disabled=false;btn.textContent='Check'}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();run(document.getElementById('u').value)});
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.getElementById('u').value=b.dataset.t;run(b.dataset.t)});
+</script>
+</html>
